@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Credits Exchange</title>
+
+    <!-- DEFENSE: XSS Prevention — Content Security Policy (CSP)
+         While not a full CSP header (which should be set server-side in production),
+         linking only our own stylesheet and avoiding inline scripts reduces the
+         attack surface for XSS. All dynamic content is rendered via Jinja2 templates
+         with auto-escaping enabled by default. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="leaf-bg">
+        <!-- Decorative floating leaves for the carbon credits theme -->
+        <div class="leaf leaf-1">&#127811;</div>
+        <div class="leaf leaf-2">&#127807;</div>
+        <div class="leaf leaf-3">&#127810;</div>
+        <div class="leaf leaf-4">&#127811;</div>
+        <div class="leaf leaf-5">&#127807;</div>
+    </div>
+
+    <nav class="navbar">
+        <div class="nav-brand">&#127811; Carbon Credits Exchange</div>
+        <div class="nav-links">
+            {% if user is defined and user %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('transfer_form') }}">Transfer</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('index') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- DEFENSE: XSS Prevention — Flash messages use Jinja2 auto-escaping.
+             The message content is automatically HTML-escaped, so even if an
+             attacker somehow injects a script tag into a flash message, it will
+             be rendered as harmless text, not executed as code. -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <!-- Auto-escaped by Jinja2: {{ message }} is safe from XSS -->
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>Carbon Credits Exchange &mdash; Secure Software HW5</p>
+    </footer>
+</body>
+</html>

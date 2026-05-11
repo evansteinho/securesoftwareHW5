@@ -1,0 +1,79 @@
+<!-- DEFENSE: XSS Prevention
+     All dynamic content (account IDs, balances, flash messages) is auto-escaped
+     by Jinja2's template engine. No raw HTML is injected. -->
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="card transfer-card">
+    <h2>&#127810; Transfer Carbon Credits</h2>
+    <p class="subtitle">Send carbon credits to another account</p>
+
+    <!-- DEFENSE: CSRF Protection
+         The csrf_token hidden field is CRITICAL for this form. Without it,
+         an attacker could create a malicious page like:
+           <form action="http://oursite.com/transfer" method="POST">
+             <input name="from_account" value="1" />
+             <input name="to_account" value="999" />
+             <input name="amount" value="1000" />
+             <input type="submit" />
+           </form>
+         If a logged-in user visits that page, their browser would send the
+         request with their auth cookie attached, executing an unauthorized
+         transfer. The CSRF token prevents this because the attacker's page
+         cannot know or generate a valid token.
+
+         DEFENSE: SameSite Cookie Attribute (Defense in Depth)
+         Our auth cookie has SameSite=Strict, which means the browser won't
+         even send the cookie for cross-site requests. This is a second layer
+         of CSRF protection on top of the token. -->
+    <form method="POST" action="{{ url_for('transfer') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+            <label for="from_account">From Account</label>
+            <!-- DEFENSE: XSS — account IDs and balances are auto-escaped.
+                 The select options are generated server-side from the database
+                 and escaped by Jinja2. -->
+            <select id="from_account" name="from_account" required>
+                <option value="">Select source account</option>
+                {% for account in accounts %}
+                <option value="{{ account['id'] }}">
+                    Account #{{ account['id'] }} ({{ account['balance'] }} credits)
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="to_account">To Account ID</label>
+            <!-- DEFENSE: Input Validation (Client-Side Hint)
+                 type="number" and min="1" provide client-side hints, but all
+                 real validation happens server-side. An attacker using curl or
+                 a browser dev console can bypass these HTML attributes entirely. -->
+            <input type="number" id="to_account" name="to_account" required
+                   min="1" placeholder="Enter destination account ID" />
+        </div>
+
+        <div class="form-group">
+            <label for="amount">Amount</label>
+            <input type="number" id="amount" name="amount" required
+                   min="1" max="1000" placeholder="1 - 1000 credits" />
+            <small class="form-hint">Maximum 1,000 credits per transfer</small>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-large">
+            &#127810; Send Credits
+        </button>
+    </form>
+
+    <div class="transfer-info">
+        <h4>Transfer Rules:</h4>
+        <ul>
+            <li>Maximum of 1,000 carbon credits per transfer</li>
+            <li>You can only transfer from your own accounts</li>
+            <li>Insufficient balance will be rejected</li>
+            <li>All transfers are final</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

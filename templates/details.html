@@ -1,0 +1,41 @@
+<!-- DEFENSE: XSS Prevention
+     All account data rendered here is auto-escaped by Jinja2. -->
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="card detail-card">
+    <h2>&#128203; Account Details</h2>
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">Account ID</span>
+            <!-- DEFENSE: XSS — integer value from DB, auto-escaped -->
+            <span class="detail-value">#{{ account['id'] }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Owner</span>
+            <!-- DEFENSE: XSS — email string auto-escaped by Jinja2.
+                 Even if an email contained HTML characters (unlikely due to
+                 validation), they would be escaped. -->
+            <span class="detail-value">{{ account['owner'] }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Carbon Credits</span>
+            <span class="detail-value balance-number">{{ account['balance'] }}</span>
+        </div>
+    </div>
+
+    <div class="detail-visual">
+        <div class="credit-stack">
+            {% for i in range([account['balance'] // 100, 10] | min) %}
+            <div class="credit-coin bounce-in" style="animation-delay: {{ i * 0.1 }}s">&#127811;</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="detail-actions">
+        <a href="{{ url_for('transfer_form') }}" class="btn btn-primary">Transfer Credits</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

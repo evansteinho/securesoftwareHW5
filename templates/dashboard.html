@@ -1,0 +1,42 @@
+<!-- DEFENSE: XSS Prevention
+     All dynamic data (user.name, account.id, account.balance) is auto-escaped
+     by Jinja2. If a user registered with the name "<script>alert(1)</script>",
+     it would render as the literal text "&lt;script&gt;..." in the HTML source,
+     not as an executable script tag. This is the primary XSS defense. -->
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="dashboard-header">
+    <!-- DEFENSE: XSS — user['name'] is auto-escaped by Jinja2 -->
+    <h2>Welcome, {{ user['name'] }}! &#127811;</h2>
+    <p class="subtitle">Your Carbon Credit Portfolio</p>
+</div>
+
+<div class="accounts-grid">
+    {% for account in accounts %}
+    <div class="account-card">
+        <div class="credit-icon pulse">&#127811;</div>
+        <h3>Account #{{ account['id'] }}</h3>
+        <div class="balance">
+            <span class="balance-number">{{ account['balance'] }}</span>
+            <span class="balance-label">Carbon Credits</span>
+        </div>
+        <div class="carbon-bar">
+            <div class="carbon-fill" style="width: {{ [account['balance'] / 10, 100] | min }}%"></div>
+        </div>
+        <!-- DEFENSE: XSS — url_for() generates safe URLs; account['id'] is an integer
+             from the database, auto-escaped in the template. No user-controlled strings
+             are injected into URLs without escaping. -->
+        <a href="{{ url_for('details', account_id=account['id']) }}" class="btn btn-secondary">
+            View Details
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="quick-actions">
+    <a href="{{ url_for('transfer_form') }}" class="btn btn-primary btn-large">
+        &#127810; Transfer Carbon Credits
+    </a>
+</div>
+{% endblock %}

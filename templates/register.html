@@ -1,0 +1,48 @@
+<!-- DEFENSE: XSS Prevention
+     Like all templates, this uses Jinja2 auto-escaping. Any data rendered
+     from the server (flash messages, url_for outputs) is automatically
+     HTML-escaped to prevent script injection. -->
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="card login-card">
+    <h2>&#127793; Create Account</h2>
+    <p class="subtitle">Start trading carbon credits today</p>
+
+    <!-- DEFENSE: CSRF Protection
+         csrf_token() generates a unique token tied to the user's session.
+         Flask-WTF validates this on POST, preventing forged form submissions. -->
+    <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" required
+                   placeholder="Your full name" maxlength="100" />
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required
+                   placeholder="you@example.com" autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <!-- DEFENSE: Password Requirements (Client-Side Hint)
+                 minlength="8" provides a client-side hint but the REAL enforcement
+                 is server-side in the /register route. Attackers can bypass HTML
+                 attributes by sending requests directly (e.g., via curl). -->
+            <input type="password" id="password" name="password" required
+                   placeholder="Minimum 8 characters" minlength="8"
+                   autocomplete="new-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Create Account</button>
+    </form>
+
+    <p class="form-footer">
+        Already have an account? <a href="{{ url_for('index') }}">Login here</a>
+    </p>
+</div>
+{% endblock %}
